@@ -81,15 +81,18 @@ test('totais ignoram isentos e somam multas pendentes de forma independente', ()
   assert.deepEqual(totals(members, fines), { count: 2, paid: 1, pending: 50, fine: 20 });
 });
 
-test('texto de compartilhar: pago mostra data, vencido atrasado, isento e sem cadastro', () => {
+test('texto de compartilhar: em branco para mensalidade pendente ou não cadastrada, com data para pagos', () => {
   const list = [
     { name: 'Ana', exempt: false, due: { paidAt: '2026-09-05' } },
-    { name: 'Bia', exempt: false, due: { paidAt: null } },
+    { name: 'Bia', exempt: false, due: { amount: 50, paidAt: null } },
     { name: 'Caio', exempt: true, due: null },
     { name: 'Davi', exempt: false, due: null },
+    { name: 'Eva', exempt: false, due: { paidAt: '2026-10-10' } },
   ];
-  assert.equal(duesText(list, '2026-09', '2026-10-02'), 'Mensalidades 09/2026\n\nAna - 05/09/2026\nBia - Atrasado\nCaio - Isento\nDavi - Não cadastrada');
-  assert.match(duesText(list, '2026-09', '2026-09-20'), /Bia - Pendente/);
+  const expected = 'Mensalidades 09/2026\n\nAna - 05/09/2026\nBia - \nCaio - Isento\nDavi - \nEva - 10/10/2026';
+  assert.equal(duesText(list, '2026-09', '2026-10-02'), expected);
+  assert.equal(duesText(list, '2026-09', '2026-09-20'), expected,
+    'vencimento da competência não altera o texto copiado');
 });
 
 test('esc neutraliza HTML', () => {
