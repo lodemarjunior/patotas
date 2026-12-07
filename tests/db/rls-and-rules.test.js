@@ -108,31 +108,46 @@ test('multas: várias por membro, editar, excluir, tolera data de aplicação au
   assert.equal(m.fines[0].paidAt, '2026-04-20');
 });
 
-test('competências independentes: criar, apagar e copiar em um mês não altera outro', async () => {
+test('copiar mês preserva isenções e existência/valor das mensalidades, sem pagamentos ou multas', async () => {
   const defaults = { monthly: 0, fineValue: 0, usesFines: true };
-  const ana = await newMember(repoA, M2, 'Ana', { fines: [{ quantity: 1, unitAmount: 10, reason: 'x', occurredAt: '2026-10-02', paidAt: null }] });
-  await newMember(repoA, M2, 'Bia', { exempt: true, due: null });
+  const src = '2026-10', dest = '2026-11';
+  const anaId = await newMember(repoA, src, 'Ana', {
+    due: { amount: 72.5, paidAt: '2026-10-08' },
+    fines: [{ quantity: 1, unitAmount: 10, reason: 'x', occurredAt: '2026-10-02', paidAt: null }],
+  });
+  await newMember(repoA, src, 'Bia', { exempt: true, due: null });
+  const caioId = await newMember(repoA, src, 'Caio', { due: { amount: 65, paidAt: null } });
+  const daviId = await newMember(repoA, src, 'Davi');
+  await repoA.deleteDue(daviId);
   const month = async m => (await repoA.loadMonth(m, defaults)).members;
 
-  const sources = await repoA.listSourceMonths('2026-11');
-  assert.ok(sources.some(s => s.month === M2 && s.count === 2));
-  assert.deepEqual(await repoA.listMemberNames(M2), ['Ana', 'Bia']);
+  const n = await repoA.copyMembers(src, dest);
+  assert.equal(n, 4);
+  const copied = await month(dest);
+  assert.deepEqual(copied.map(x => x.name), ['Ana', 'Bia', 'Caio', 'Davi']);
+  assert.deepEqual(copied.map(x => [x.name, x.exempt, x.due && { amount: x.due.amount, paidAt: x.due.paidAt }]), [
+    ['Ana', false, { amount: 72.5, paidAt: null }],
+    ['Bia', true, null],
+    ['Caio', false, { amount: 65, paidAt: null }],
+    ['Davi', false, null],
+  ]);
+  assert.ok(copied.every(x => x.fines.length === 0), 'não copiar multas');
+  assert.ok(copied.every(x => ![anaId, caioId, daviId].includes(x.id)),
+    'novos membros devem usar novos IDs');
 
-  const n = await repoA.copyMembers(M2, '2026-11');
-  assert.equal(n, 2);
-  const copied = await month('2026-11');
-  assert.deepEqual(copied.map(x => x.name), ['Ana', 'Bia']);
-  assert.ok(copied.every(x => !x.due && x.fines.length === 0 && !x.exempt), 'cópia traz só nomes');
-  assert.equal((await month(M2)).length, 2, 'origem intacta');
+  const source = await month(src);
+  assert.equal(source.find(x => x.id === anaId).due.paidAt, '2026-10-08');
+  assert.equal(source.find(x => x.id === anaId).fines.length, 1);
+  assert.equal(source.find(x => x.id === caioId).due.paidAt, null);
+  assert.equal(source.find(x => x.id === daviId).due, null);
+  assert.equal(source.find(x => x.name === 'Bia').exempt, true);
 
-  await assert.rejects(() => repoA.copyMembers(M2, '2026-11'), /já possui membros/);
+  await assert.rejects(() => repoA.copyMembers(src, dest), /já possui membros/);
   await assert.rejects(() => repoA.copyMembers('2030-01', '2030-02'), /origem inválido/);
 
   await repoA.deleteMember(copied[0].id);
-  assert.equal((await month('2026-11')).length, 1);
-  const orig = await month(M2);
-  assert.equal(orig.length, 2);
-  assert.equal(orig.find(x => x.id === ana).fines.length, 1, 'multas da origem preservadas');
+  assert.equal((await month(dest)).length, 3);
+  assert.equal((await month(src)).length, 4, 'apagar na cópia não altera o histórico original');
 });
 
 test('create_member é atômico: multa inválida desfaz o membro inteiro', async () => {
