@@ -74,8 +74,8 @@ export function totals(members, fines) {
   };
 }
 
-// Texto copiado para o WhatsApp. `members` já ordenados, cada um com { name, exempt, due }.
+// Texto copiado para o WhatsApp. Sem mensalidade ou sem pagamento: campo em branco. Isentos continuam identificados.
 export function duesText(members, month, today = todayLocal()) {
-  const items = members.map(x => x.name + ' - ' + (x.exempt ? 'Isento' : !x.due ? 'Não cadastrada' : x.due.paidAt ? date(x.due.paidAt) : (today >= next(month, 1) + '-01' ? 'Atrasado' : 'Pendente')));
+  const items = members.map(x => x.name + ' - ' + (x.exempt ? 'Isento' : x.due?.paidAt ? date(x.due.paidAt) : ''));
   return 'Mensalidades ' + month.slice(5) + '/' + month.slice(0, 4) + '\n\n' + items.join('\n');
 }
