@@ -126,7 +126,7 @@ async function copyPreviewFor(source) {
 async function copyModal() {
   state.copySources = await state.repo.listSourceMonths(state.month);
   const years = [...new Set(state.copySources.map(s => s.month.slice(0, 4)))].sort().reverse();
-  modal('Copiar membros', '<form id="copyForm"><p class="notice">Escolha o ano e o mês de origem. Só os nomes serão copiados; mensalidades, isenções, multas e pagamentos começarão zerados.</p><div class="copy-selectors"><div><label class="form-label">Ano</label><select id="copyYear" required>' + years.map(y => '<option value="' + y + '">' + y + '</option>').join('') + '</select></div><div><label class="form-label">Mês</label><select id="copyMonth" name="source" required></select></div></div><div id="copyPreview"></div><button class="action" type="submit" ' + (!state.copySources.length ? 'disabled' : '') + '>Copiar membros</button></form>');
+  modal('Copiar membros', '<form id="copyForm"><p class="notice">Escolha o ano e o mês de origem. Serão copiados os membros, as isenções e as mensalidades existentes (com o mesmo valor, mas pendentes). Multas e pagamentos não serão copiados.</p><div class="copy-selectors"><div><label class="form-label">Ano</label><select id="copyYear" required>' + years.map(y => '<option value="' + y + '">' + y + '</option>').join('') + '</select></div><div><label class="form-label">Mês</label><select id="copyMonth" name="source" required></select></div></div><div id="copyPreview"></div><button class="action" type="submit" ' + (!state.copySources.length ? 'disabled' : '') + '>Copiar membros</button></form>');
   await copySourceChange();
 }
 
