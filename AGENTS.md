@@ -16,14 +16,14 @@ O Patotas é um PWA de controle de membros por competência mensal, mensalidades
 
 ## Cenários críticos que devem ter cobertura
 - Competências são independentes: criar, copiar e apagar membros em um mês não modifica outro mês.
-- Copiar membros está disponível apenas quando o mês de destino está vazio. A prévia mostra os nomes da origem; a cópia não traz multas, pagamentos ou isenções.
+- Copiar membros está disponível apenas quando o mês de destino está vazio. A prévia mostra os nomes da origem; a cópia preserva isenção e mensalidades existentes (mesmo valor, sem pagamento), mantém sem mensalidade quem não tinha uma e **não copia multas**. O mês de origem permanece intacto.
 - Criar e editar membro; editar nome; excluir membro do mês selecionado com confirmação; preservar meses anteriores.
 - Isenção de mensalidade: confirmar antes de apagar a mensalidade; cancelar não altera dados; isento não exibe cobrança; multas são independentes.
 - Mensalidade: valor do lançamento > 0, data de pagamento obrigatória quando é registrada como paga; permitir antecipação e pagamento atrasado; excluir lançamento sem recriação automática.
 - Status de mensalidade não paga: pendente durante/antes da competência, atrasado a partir do mês seguinte; pago exibe a data real; isento tem status próprio.
 - Multa: quantidade inteira positiva, valor unitário > 0, data de aplicação ("Data da multa") e data de pagamento opcional e independente; múltiplas multas por membro; cadastro, edição e exclusão.
 - Configurações: mensalidade/multa padrão aceitam 0, mas lançamentos exigem valor > 0; "Usa multa" mostra ou oculta controles sem apagar multas existentes.
-- Compartilhar mensalidades: lista e status corretos para a data atual, incluindo mês vencido e isentos; clipboard e fallback.
+- Compartilhar mensalidades: exibir a data somente se houve pagamento; para mensalidade pendente, atrasada ou não cadastrada, deixar vazio após `Nome - `; manter `Isento` para quem não paga. Clipboard e fallback devem funcionar.
 - Persistência no Supabase: recarregar a página não perde dados, RLS isola cada usuário, migrations são aditivas (nunca destroem dados) e funções toleram multas antigas sem data de aplicação (`occurred_at` nulo).
 - Autenticação: login, criação de conta com confirmação de e-mail, recuperação de senha e sair; sem sessão o app mostra só o login.
 - Interface no Safari/iPhone: modais roláveis, campos de data sem transbordar bordas ou variar de altura, campos condicionais e tema claro/escuro.
